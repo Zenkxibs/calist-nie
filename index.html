@@ -215,6 +215,36 @@ h1{color:var(--acc)}
 .card{border-top:3px solid color-mix(in srgb,var(--acc) 70%,var(--line))}
 textarea{font:inherit;font-size:.9rem;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical}
 .bar>i,.progress>i,.bar span{background:linear-gradient(90deg,var(--acc),var(--acc-2))}
+
+/* coach IA */
+#aibtn{position:fixed;z-index:25;top:calc(env(safe-area-inset-top,0px) + 8px);left:max(12px,env(safe-area-inset-left,0px));width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#fff;
+  background:linear-gradient(135deg,var(--acc),var(--acc-2));box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 45%,transparent),inset 0 1px 1px rgba(255,255,255,.5)}
+#aibtn svg{width:22px;height:22px;fill:currentColor;stroke:none}
+#aibtn[hidden]{display:none}
+.ailogo{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc-2));color:#fff;flex:0 0 auto}
+.ailogo svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.ailogo.big{width:64px;height:64px}.ailogo.big svg{width:34px;height:34px}
+#page{padding-top:54px}
+html.noscroll,html.noscroll body{overflow:hidden}
+#aipanel{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(12px,env(safe-area-inset-left,0px));max-width:600px;margin:0 auto}
+#aipanel[hidden]{display:none}
+.aihead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0}
+.aititle{display:flex;align-items:center;gap:10px;font-size:1.1rem;white-space:nowrap}
+i.aihead .chip{min-height:36px;padding:6px 12px;font-size:.85rem}
+.aimsgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 0 12px;-webkit-overflow-scrolling:touch}
+.aim{max-width:88%;padding:10px 14px;border-radius:18px;line-height:1.45;font-size:.97rem;overflow-wrap:anywhere}
+.aim p{margin:0 0 6px}.aim p:last-child{margin:0}.aim ul{margin:4px 0 6px;padding-left:18px}.aim li{margin:2px 0}
+.aim.me{align-self:flex-end;background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:6px}
+.aim.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.aim.bad{border-color:var(--warn,#c0392b);color:var(--warn,#c0392b)}
+.aihello{margin:auto;text-align:center;display:grid;gap:10px;justify-items:center;padding:20px}
+.aichips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch}
+.aichips .chip{white-space:nowrap;flex:0 0 auto}
+.aibar{display:flex;gap:8px;align-items:flex-end;padding:6px 0 10px}
+.aibar textarea{flex:1;min-height:46px;max-height:120px;resize:none}
+.aibar .btn{width:auto;padding:0 18px;min-height:46px}
+.dots span{animation:bl 1.2s infinite;opacity:.2}.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes bl{50%{opacity:1}}
 </style>
 <div id="app"></div>
 <div id="restbar" hidden>
@@ -223,6 +253,8 @@ textarea{font:inherit;font-size:.9rem;padding:10px;border:1.5px solid var(--line
   <button data-act="rest-skip">Passer</button>
 </div>
 <div id="toast" hidden></div>
+<button id="aibtn" data-act="ai-open" aria-label="Coach IA" hidden><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></button>
+<div id="aipanel" hidden></div>
 <script>/* Moteur de programmation callisthénie : données + règles (aucune dépendance) */
 (function (root) {
   'use strict';
@@ -1507,6 +1539,7 @@ textarea{font:inherit;font-size:.9rem;padding:10px;border:1.5px solid var(--line
     evo: '<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
     me: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
     goal: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>',
+    spark: '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>',
     settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>'
   };
 
@@ -2063,6 +2096,7 @@ textarea{font:inherit;font-size:.9rem;padding:10px;border:1.5px solid var(--line
 
   function render() {
     const app = $('#app');
+    { const b = $('#aibtn'); if (b) b.hidden = !(S && S.profile && !ui.gate && !ui.loading && !ui.draft); }
     { const cx = ctxName(); if (cx) document.documentElement.dataset.ctx = cx; else delete document.documentElement.dataset.ctx; }
     if (ui.loading) { app.innerHTML = '<div class="stack"><h1>Calisthénie</h1><p class="mute">Je retrouve ton compte…</p></div>'; return; }
     if (ui.gate) { app.innerHTML = renderGate(); return; }
@@ -2300,6 +2334,148 @@ textarea{font:inherit;font-size:.9rem;padding:10px;border:1.5px solid var(--line
     paintAccount();
   }
 
+  /* ---------- Coach IA ----------
+     Dans Claude : utilise ton compte Claude. Hors de Claude : une clé Google Gemini gratuite, collée une fois
+     dans l'appli et gardée uniquement sur ce téléphone. */
+  const AIKEY = 'calis.ai.v1', CHATKEY = 'calis.chat.v1', GEM = 'https://generativelanguage.googleapis.com/v1beta';
+  const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AIKEY)) || {}; } catch (e) { return {}; } };
+  const aiSaveCfg = c => { try { localStorage.setItem(AIKEY, JSON.stringify(c)); } catch (e) {} idbSet(AIKEY, JSON.stringify(c)); };
+  const aiState = { open: false, busy: false, setup: false, chat: [], err: '' };
+  try { aiState.chat = JSON.parse(localStorage.getItem(CHATKEY)) || []; } catch (e) { aiState.chat = []; }
+  const aiPersist = () => { const c = JSON.stringify(aiState.chat.slice(-30)); try { localStorage.setItem(CHATKEY, c); } catch (e) {} };
+  const inClaude = () => !!(self.claude && self.claude.use);
+
+  function aiContext() {
+    const p = profile(), prog = withLevel(), ps = planState(), w = weekNow(), nu = E.nutrition(p);
+    const sess = E.buildSession(ps.p, prog, ps.entry.idx, E.weekIndex(S.start, ps.date));
+    const L = [];
+    L.push('Profil : ' + (S.profile.name || 'sans nom') + ', ' + (p.sex === 'F' ? 'femme' : 'homme') + ', ' + p.age + ' ans, ' + p.height + ' cm, ' + p.weight + ' kg. Objectif : ' + E.GOALS[p.goal].label + (p.goal === 'skill' && E.SKILLS[p.skill] ? ' (' + E.SKILLS[p.skill] + ')' : '') + '.');
+    L.push('Matériel : ' + (p.equipment.length ? p.equipment.join(', ') : 'aucun') + '. Blessures ou limites : ' + (p.injuries.length ? p.injuries.join(', ') : 'aucune') + '. Jours d’entraînement : ' + p.days.map(d => E.DAYS[d]).join(', ') + '.');
+    L.push('Semaine ' + (w + 1) + (E.isDeload(w) ? ' (semaine allégée)' : '') + ', séances faites au total : ' + S.log.length + '.');
+    L.push('Progression actuelle (palier / total, 1 = le plus facile) :');
+    Object.keys(prog).forEach(k => { const lad = E.LADDERS[k]; if (!lad || !prog[k] || prog[k].step == null) return; const st = Math.min(prog[k].step, lad.steps.length - 1); L.push('- ' + lad.label + ' : ' + lad.steps[st].n + ' (' + (st + 1) + '/' + lad.steps.length + ')'); });
+    L.push('Prochaine séance prévue (' + (ps.today ? 'aujourd’hui' : E.DAYS_LONG[ps.entry.dow]) + ') : ' + sess.name + ', environ ' + sess.est + ' min :');
+    sess.items.forEach(it => L.push('- ' + it.name + ' : ' + it.sets + ' x ' + (it.unit === 'sec' ? it.target + ' s' : it.target + ' rép.') + (it.side ? ' par côté' : '') + ', repos ' + it.rest + ' s'));
+    const last = S.log.slice(-4);
+    if (last.length) { L.push('Dernières séances :'); last.forEach(l => L.push('- ' + l.date + ' ' + l.name + ' (' + l.mins + ' min) : ' + (l.items ? l.items.map(i => i.n + ' ' + JSON.stringify(i.r)).join(' ; ') : l.sets + ' séries'))); }
+    L.push('Nutrition estimée : ' + nu.kcal + ' kcal par jour, protéines ' + nu.pLo + ' à ' + nu.pHi + ' g.');
+    return L.join('\n');
+  }
+  const AI_SYS = 'Tu es le coach de l’appli Calisthénie. Réponds toujours en français, en tutoyant, de façon claire et concise (moins de 250 mots, sauf pour une séance complète). ' +
+    'Utilise uniquement des exercices compatibles avec le matériel et les blessures de la personne, et privilégie ses paliers actuels (un palier plus facile ou plus dur au maximum). ' +
+    'Quand on te demande une séance de N minutes : un échauffement court, 3 à 5 exercices avec séries x répétitions (ou secondes) et temps de repos, puis vérifie que le total, repos compris, fait environ N minutes. ' +
+    'Tu ne poses pas de diagnostic médical : en cas de douleur vive, dis d’arrêter et de voir un médecin. Tu ne promets aucun résultat. N’invente pas de données sur la personne : si une info manque, demande-la. ' +
+    'Format : texte simple, listes courtes avec des tirets, pas de tableau.';
+
+  async function geminiModels(key) {
+    const r = await fetch(GEM + '/models?pageSize=200', { headers: { 'x-goog-api-key': key } });
+    if (!r.ok) { const t = await r.text().catch(() => ''); throw { msg: r.status === 400 || r.status === 403 ? 'Clé refusée par Google. Vérifie que tu l’as copiée en entier.' : 'Google a répondu ' + r.status + '.', raw: t }; }
+    const j = await r.json(), out = [];
+    (j.models || []).forEach(m => {
+      const n = (m.name || '').replace('models/', '');
+      if (!/flash/.test(n) || /(image|tts|audio|live|embedding|robotics|computer|exp|vision|learnlm)/.test(n)) return;
+      if (m.supportedGenerationMethods && m.supportedGenerationMethods.indexOf('generateContent') < 0) return;
+      const v = parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+      out.push({ n: n, s: v * 10 - (/preview/.test(n) ? 5 : 0) - (/lite/.test(n) ? 0.1 : 0) });
+    });
+    out.sort((a, b) => b.s - a.s);
+    return out.map(o => o.n);
+  }
+  async function geminiAsk(cfg, sys, hist) {
+    let models = cfg.models && cfg.models.length ? cfg.models.slice() : await geminiModels(cfg.key);
+    if (cfg.model) models = [cfg.model].concat(models.filter(m => m !== cfg.model));
+    if (!models.length) throw { msg: 'Aucun modèle gratuit trouvé avec cette clé.' };
+    let last = '';
+    for (const m of models.slice(0, 5)) {
+      const r = await fetch(GEM + '/models/' + m + ':generateContent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.key },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: hist.map(h => ({ role: h.r === 'u' ? 'user' : 'model', parts: [{ text: h.t }] })), generationConfig: { temperature: 0.7, maxOutputTokens: 2500 } })
+      });
+      if (r.ok) {
+        const j = await r.json(), t = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('').trim();
+        if (t) { if (cfg.model !== m) { cfg.model = m; aiSaveCfg(cfg); } return t; }
+        last = 'réponse vide'; continue;
+      }
+      const raw = await r.text().catch(() => '');
+      if (r.status === 400 && /API key/i.test(raw)) throw { msg: 'Clé refusée par Google.' };
+      last = r.status === 429 ? 'quota gratuit atteint pour le moment' : r.status === 404 || r.status === 403 ? 'modèle indisponible' : 'erreur ' + r.status;
+    }
+    throw { msg: 'Le coach ne répond pas (' + last + '). Réessaie dans une minute.' };
+  }
+  async function aiAnswer(hist) {
+    const ctx = 'DONNÉES DE LA PERSONNE (ne les récite pas, utilise-les) :\n' + aiContext();
+    if (inClaude()) {
+      const sample = await self.claude.use('sample');
+      if (sample) {
+        const msgs = hist.map((h, i) => ({ role: h.r === 'u' ? 'user' : 'assistant', content: (i === 0 ? AI_SYS + '\n\n' + ctx + '\n\n---\nMessage : ' : '') + h.t }));
+        const r = await sample(msgs, { cache: false });
+        if (r && r.text) return r.text.trim();
+        throw { msg: 'Pas de réponse de Claude.' };
+      }
+    }
+    const cfg = aiCfg();
+    if (!cfg.key) throw { setup: true };
+    return geminiAsk(cfg, AI_SYS + '\n\n' + ctx, hist);
+  }
+  const aiNeedsSetup = () => !inClaude() && !aiCfg().key;
+  function fmtAI(t) {
+    const lines = esc(t).split('\n'); let out = '', ul = false;
+    lines.forEach(l => {
+      const b = l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'), m = b.match(/^\s*[-*•]\s+(.*)$/);
+      if (m) { if (!ul) { out += '<ul>'; ul = true; } out += '<li>' + m[1] + '</li>'; }
+      else { if (ul) { out += '</ul>'; ul = false; } out += b.trim() ? '<p>' + b + '</p>' : ''; }
+    });
+    return out + (ul ? '</ul>' : '');
+  }
+  const AI_CHIPS = ['Fais-moi une séance de 20 minutes', 'Séance de 30 min, je suis fatigué', 'Explique-moi l’exercice du jour', 'Que manger aujourd’hui ?', 'J’ai mal quelque part', 'Comment progresser plus vite ?'];
+  function aiSetupHTML() {
+    const cfg = aiCfg();
+    return '<div class="card stack"><h3>Brancher le coach (gratuit)</h3>' +
+      '<p class="small" style="margin:0">Il faut une clé Google Gemini, gratuite. Elle reste uniquement sur ton téléphone.</p>' +
+      '<ol class="small" style="margin:0;padding-left:18px"><li>Ouvre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> et connecte-toi avec ton compte Google.</li><li>Touche « Create API key » (ou « Créer une clé API »), puis copie la clé.</li><li>Colle-la ci-dessous.</li></ol>' +
+      '<input type="password" id="aikey" placeholder="Colle ta clé ici" value="' + esc(cfg.key || '') + '" autocomplete="off" autocapitalize="none" spellcheck="false">' +
+      (aiState.err ? '<p class="err" style="margin:0">' + esc(aiState.err) + '</p>' : '') +
+      '<button class="btn" data-act="ai-key-save"' + (aiState.busy ? ' disabled' : '') + '>' + (aiState.busy ? 'Test en cours…' : 'Enregistrer et tester') + '</button>' +
+      '<p class="mute small" style="margin:0">Avec la version gratuite de Google, tes messages peuvent servir à améliorer leurs produits : n’y mets rien de confidentiel. Il y a aussi une limite de messages par jour.</p></div>';
+  }
+  function aiPaint() {
+    const root = $('#aipanel'); if (!root || !aiState.open) return;
+    const setup = aiState.setup || aiNeedsSetup();
+    root.innerHTML = '<div class="aihead"><div class="aititle"><i class="ailogo">' + ICONS.spark + '</i><b>Coach IA</b></div><div class="row"><button class="chip" data-act="ai-setup">' + (inClaude() ? '' : 'Clé') + '</button><button class="chip" data-act="ai-clear">Effacer</button><button class="chip" data-act="ai-close" aria-label="Fermer">Fermer</button></div></div>' +
+      '<div class="aimsgs" id="aimsgs">' + (setup ? aiSetupHTML() : aiMsgsHTML()) + '</div>' +
+      (setup ? '' : '<div class="aichips">' + AI_CHIPS.map((c, i) => '<button class="chip" data-act="ai-chip" data-v="' + i + '">' + esc(c) + '</button>').join('') + '</div>' +
+        '<div class="aibar"><textarea id="aiin" rows="1" placeholder="Pose ta question au coach…" aria-label="Message"></textarea><button class="btn" data-act="ai-send"' + (aiState.busy ? ' disabled' : '') + '>Envoyer</button></div>');
+    const box = $('#aimsgs'); if (box) box.scrollTop = box.scrollHeight;
+  }
+  function aiMsgsHTML() {
+    if (!aiState.chat.length) return '<div class="aihello"><i class="ailogo big">' + ICONS.spark + '</i><h3>Ton coach perso</h3><p class="mute" style="margin:0">Il connaît ton profil, ton matériel et ta progression. Demande-lui une séance adaptée à ton temps, un conseil, ou de remplacer un exercice.</p></div>';
+    return aiState.chat.map(m => '<div class="aim ' + (m.r === 'u' ? 'me' : 'bot') + (m.e ? ' bad' : '') + '">' + (m.r === 'u' ? '<p>' + esc(m.t) + '</p>' : fmtAI(m.t)) + '</div>').join('') + (aiState.busy ? '<div class="aim bot"><p class="dots">Le coach réfléchit<span>.</span><span>.</span><span>.</span></p></div>' : '');
+  }
+  function aiOpen() {
+    aiState.open = true; aiState.err = ''; const r = $('#aipanel'); r.hidden = false; document.documentElement.classList.add('noscroll'); aiPaint();
+  }
+  function aiClose() { aiState.open = false; $('#aipanel').hidden = true; document.documentElement.classList.remove('noscroll'); }
+  async function aiSend(text) {
+    text = (text || '').trim(); if (!text || aiState.busy) return;
+    aiState.chat.push({ r: 'u', t: text }); aiState.busy = true; aiPersist(); aiPaint();
+    const hist = aiState.chat.filter(m => !m.e).slice(-12);
+    while (hist.length && hist[0].r !== 'u') hist.shift();
+    try { const a = await aiAnswer(hist); aiState.chat.push({ r: 'a', t: a }); }
+    catch (e) {
+      if (e && e.setup) { aiState.chat.pop(); aiState.setup = true; }
+      else aiState.chat.push({ r: 'a', t: (e && (e.msg || e.message)) || 'Le coach est indisponible.', e: 1 });
+    }
+    aiState.busy = false; aiPersist(); aiPaint();
+  }
+  async function aiSaveKey() {
+    const inp = $('#aikey'), key = inp ? inp.value.trim() : '';
+    if (key.length < 20) { aiState.err = 'Cette clé semble trop courte.'; aiPaint(); return; }
+    aiState.busy = true; aiState.err = ''; aiPaint();
+    try { const models = await geminiModels(key); if (!models.length) throw { msg: 'Aucun modèle gratuit trouvé avec cette clé.' }; aiSaveCfg({ key: key, models: models.slice(0, 6), model: models[0] }); aiState.setup = false; toast('Coach branché.'); }
+    catch (e) { aiState.err = (e && e.msg) || 'Impossible de joindre Google. Vérifie ta connexion.'; }
+    aiState.busy = false; aiPaint();
+  }
+
   /* ---------- Chrono de repos ---------- */
   function startRest(sec) { ui.rest = { end: Date.now() + sec * 1000 }; tickRest(); }
   function tickRest() {
@@ -2376,6 +2552,13 @@ textarea{font:inherit;font-size:.9rem;padding:10px;border:1.5px solid var(--line
       case 'meal-week': ui.mealWeek = Math.max(0, (ui.mealWeek == null ? weekNow() : ui.mealWeek) + (+el.dataset.d)); render(); window.scrollTo(0, 0); break;
       case 'evo-open': { const k = el.dataset.k + ':' + el.dataset.i; ui.evoOpen = ui.evoOpen === k ? null : k; const y = window.scrollY; render(); window.scrollTo(0, y); break; }
       case 'cloud-save': if (cloud.state === 'in') { cloud.err = ''; cloudFlush(true); } break;
+      case 'ai-open': aiOpen(); break;
+      case 'ai-close': aiClose(); break;
+      case 'ai-clear': aiState.chat = []; aiState.setup = false; aiPersist(); aiPaint(); break;
+      case 'ai-setup': if (!inClaude()) { aiState.setup = !aiState.setup; aiState.err = ''; aiPaint(); } break;
+      case 'ai-chip': aiSend(AI_CHIPS[+v]); break;
+      case 'ai-send': { const i = $('#aiin'); if (i) { const t = i.value; i.value = ''; aiSend(t); } } break;
+      case 'ai-key-save': aiSaveKey(); break;
       case 'bk-show': ui.bk = makeCode(); paintAccount(); { const o = $('#bkout'); if (o) { o.focus(); o.select(); } } break;
       case 'bk-copy': { const o = $('#bkout'); if (o) { o.select(); try { navigator.clipboard.writeText(ui.bk).then(() => toast('Code copié.'), () => toast('Sélectionné : copie-le à la main.')); } catch (e) { toast('Sélectionné : copie-le à la main.'); } } } break;
       case 'bk-restore': { const i = $('#bkin'); try { restoreCode(i ? i.value : ''); toast('Progression restaurée.'); } catch (e) { toast(errMsg(e)); } } break;
@@ -2399,6 +2582,7 @@ textarea{font:inherit;font-size:.9rem;padding:10px;border:1.5px solid var(--line
     if (t.dataset.s === 'evoW') { ui.evoW = HOR[+t.value] || 24; const v = $('#evoWv'), ph = $('#phys'); if (v) v.textContent = wLabel(ui.evoW); if (ph && S) ph.innerHTML = physHTML(); }
   });
 
+  document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && ev.target && ev.target.id === 'aiin') { ev.preventDefault(); const t = ev.target.value; ev.target.value = ''; aiSend(t); } });
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.g && ui.gate) { ev.preventDefault(); gateGo(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && cloud.dirty) cloudFlush(); });
 
