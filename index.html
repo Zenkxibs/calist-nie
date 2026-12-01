@@ -2367,8 +2367,14 @@ i.aihead .chip{min-height:36px;padding:6px 12px;font-size:.85rem}
     'Tu ne poses pas de diagnostic médical : en cas de douleur vive, dis d’arrêter et de voir un médecin. Tu ne promets aucun résultat. N’invente pas de données sur la personne : si une info manque, demande-la. ' +
     'Format : texte simple, listes courtes avec des tirets, pas de tableau.';
 
+  function tfetch(url, opt, ms) {
+    const c = new AbortController(); opt = opt || {}; opt.signal = c.signal;
+    aiState.ctl = c;
+    const t = setTimeout(() => c.abort(), ms || 25000);
+    return fetch(url, opt).then(r => { clearTimeout(t); return r; }, e => { clearTimeout(t); throw (aiState.cancelled ? { msg: 'Annulé.' } : (e && e.name === 'AbortError' ? { msg: 'Google met trop de temps à répondre.', timeout: 1 } : { msg: 'Impossible de joindre Google. Vérifie ta connexion.' })); });
+  }
   async function geminiModels(key) {
-    const r = await fetch(GEM + '/models?pageSize=200', { headers: { 'x-goog-api-key': key } });
+    const r = await tfetch(GEM + '/models?pageSize=200', { headers: { 'x-goog-api-key': key } }, 15000);
     if (!r.ok) { const t = await r.text().catch(() => ''); throw { msg: r.status === 400 || r.status === 403 ? 'Clé refusée par Google. Vérifie que tu l’as copiée en entier.' : 'Google a répondu ' + r.status + '.', raw: t }; }
     const j = await r.json(), out = [];
     (j.models || []).forEach(m => {
@@ -2376,7 +2382,7 @@ i.aihead .chip{min-height:36px;padding:6px 12px;font-size:.85rem}
       if (!/flash/.test(n) || /(image|tts|audio|live|embedding|robotics|computer|exp|vision|learnlm)/.test(n)) return;
       if (m.supportedGenerationMethods && m.supportedGenerationMethods.indexOf('generateContent') < 0) return;
       const v = parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
-      out.push({ n: n, s: v * 10 - (/preview/.test(n) ? 5 : 0) - (/lite/.test(n) ? 0.1 : 0) });
+      out.push({ n: n, s: v * 10 - (/preview/.test(n) ? 12 : 0) - (/lite/.test(n) ? 0.1 : 0) });
     });
     out.sort((a, b) => b.s - a.s);
     return out.map(o => o.n);
@@ -2387,10 +2393,10 @@ i.aihead .chip{min-height:36px;padding:6px 12px;font-size:.85rem}
     if (!models.length) throw { msg: 'Aucun modèle gratuit trouvé avec cette clé.' };
     let last = '';
     for (const m of models.slice(0, 5)) {
-      const r = await fetch(GEM + '/models/' + m + ':generateContent', {
+      let r; try { r = await tfetch(GEM + '/models/' + m + ':generateContent', {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.key },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: hist.map(h => ({ role: h.r === 'u' ? 'user' : 'model', parts: [{ text: h.t }] })), generationConfig: { temperature: 0.7, maxOutputTokens: 2500 } })
-      });
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: hist.map(h => ({ role: h.r === 'u' ? 'user' : 'model', parts: [{ text: h.t }] })), generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } })
+      }, 28000); } catch (e) { if (aiState.cancelled) throw e; last = e.timeout ? 'trop long' : (e.msg || 'erreur réseau'); continue; }
       if (r.ok) {
         const j = await r.json(), t = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || '').join('').trim();
         if (t) { if (cfg.model !== m) { cfg.model = m; aiSaveCfg(cfg); } return t; }
@@ -2408,7 +2414,10 @@ i.aihead .chip{min-height:36px;padding:6px 12px;font-size:.85rem}
       const sample = await self.claude.use('sample');
       if (sample) {
         const msgs = hist.map((h, i) => ({ role: h.r === 'u' ? 'user' : 'assistant', content: (i === 0 ? AI_SYS + '\n\n' + ctx + '\n\n---\nMessage : ' : '') + h.t }));
-        const r = await sample(msgs, { cache: false });
+        const c = new AbortController(); aiState.ctl = c; const tm = setTimeout(() => c.abort(), 60000);
+        let r; try { r = await sample(msgs, { cache: false, signal: c.signal }); }
+        catch (e) { throw { msg: aiState.cancelled ? 'Annulé.' : (e && e.code === 'not_granted' ? 'Autorise le coach quand Claude te le demande, puis réessaie.' : (e && e.name === 'AbortError') || c.signal.aborted ? 'Claude met trop de temps à répondre. Réessaie.' : ((e && e.message) || 'Claude est indisponible.')) }; }
+        finally { clearTimeout(tm); }
         if (r && r.text) return r.text.trim();
         throw { msg: 'Pas de réponse de Claude.' };
       }
@@ -2449,7 +2458,7 @@ i.aihead .chip{min-height:36px;padding:6px 12px;font-size:.85rem}
   }
   function aiMsgsHTML() {
     if (!aiState.chat.length) return '<div class="aihello"><i class="ailogo big">' + ICONS.spark + '</i><h3>Ton coach perso</h3><p class="mute" style="margin:0">Il connaît ton profil, ton matériel et ta progression. Demande-lui une séance adaptée à ton temps, un conseil, ou de remplacer un exercice.</p></div>';
-    return aiState.chat.map(m => '<div class="aim ' + (m.r === 'u' ? 'me' : 'bot') + (m.e ? ' bad' : '') + '">' + (m.r === 'u' ? '<p>' + esc(m.t) + '</p>' : fmtAI(m.t)) + '</div>').join('') + (aiState.busy ? '<div class="aim bot"><p class="dots">Le coach réfléchit<span>.</span><span>.</span><span>.</span></p></div>' : '');
+    return aiState.chat.map(m => '<div class="aim ' + (m.r === 'u' ? 'me' : 'bot') + (m.e ? ' bad' : '') + '">' + (m.r === 'u' ? '<p>' + esc(m.t) + '</p>' : fmtAI(m.t)) + '</div>').join('') + (aiState.busy ? '<div class="aim bot"><p class="dots">Le coach réfléchit<span>.</span><span>.</span><span>.</span></p><button class="chip" data-act="ai-cancel">Annuler</button></div>' : '');
   }
   function aiOpen() {
     aiState.open = true; aiState.err = ''; const r = $('#aipanel'); r.hidden = false; document.documentElement.classList.add('noscroll'); aiPaint();
@@ -2457,13 +2466,13 @@ i.aihead .chip{min-height:36px;padding:6px 12px;font-size:.85rem}
   function aiClose() { aiState.open = false; $('#aipanel').hidden = true; document.documentElement.classList.remove('noscroll'); }
   async function aiSend(text) {
     text = (text || '').trim(); if (!text || aiState.busy) return;
-    aiState.chat.push({ r: 'u', t: text }); aiState.busy = true; aiPersist(); aiPaint();
+    aiState.cancelled = false; aiState.chat.push({ r: 'u', t: text }); aiState.busy = true; aiPersist(); aiPaint();
     const hist = aiState.chat.filter(m => !m.e).slice(-12);
     while (hist.length && hist[0].r !== 'u') hist.shift();
-    try { const a = await aiAnswer(hist); aiState.chat.push({ r: 'a', t: a }); }
+    try { const a = await aiAnswer(hist); if (!aiState.cancelled) aiState.chat.push({ r: 'a', t: a }); }
     catch (e) {
       if (e && e.setup) { aiState.chat.pop(); aiState.setup = true; }
-      else aiState.chat.push({ r: 'a', t: (e && (e.msg || e.message)) || 'Le coach est indisponible.', e: 1 });
+      else if (!aiState.cancelled) aiState.chat.push({ r: 'a', t: (e && (e.msg || e.message)) || 'Le coach est indisponible.', e: 1 });
     }
     aiState.busy = false; aiPersist(); aiPaint();
   }
@@ -2554,6 +2563,7 @@ i.aihead .chip{min-height:36px;padding:6px 12px;font-size:.85rem}
       case 'cloud-save': if (cloud.state === 'in') { cloud.err = ''; cloudFlush(true); } break;
       case 'ai-open': aiOpen(); break;
       case 'ai-close': aiClose(); break;
+      case 'ai-cancel': aiState.cancelled = true; try { aiState.ctl && aiState.ctl.abort(); } catch (e) {} aiState.busy = false; aiState.chat.push({ r: 'a', t: 'Annulé. Tu peux réessayer.', e: 1 }); aiPersist(); aiPaint(); break;
       case 'ai-clear': aiState.chat = []; aiState.setup = false; aiPersist(); aiPaint(); break;
       case 'ai-setup': if (!inClaude()) { aiState.setup = !aiState.setup; aiState.err = ''; aiPaint(); } break;
       case 'ai-chip': aiSend(AI_CHIPS[+v]); break;

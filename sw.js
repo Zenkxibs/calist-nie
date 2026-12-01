@@ -1,5 +1,5 @@
 /* Service worker : appli hors ligne. Réseau d'abord (les mises à jour arrivent seules), cache en secours. */
-const CACHE = 'calis-v8';
+const CACHE = 'calis-v9';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
